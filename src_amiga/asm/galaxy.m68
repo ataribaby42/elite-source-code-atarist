@@ -1758,10 +1758,13 @@ q_galaxy_m68_93:
 
 	move disp_type(a6),d0 ; print distance if local or galactic
 	cmp #disp_galactic,d0 ; charts displayed
-	beq s_planet
+	beq.s .galactic
 	cmp #disp_local,d0
 	beq s_planet
 	bra beep ; error - beep and return
+.galactic:
+	moveq #0,d0 ; S_PLANET expects 0 for galactic, not DISP_GALACTIC (1)
+	bra s_planet
 
 
 ; *************************

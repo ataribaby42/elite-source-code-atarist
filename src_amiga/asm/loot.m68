@@ -220,7 +220,7 @@
 
 ; A4 surviving victim. Called only after real, nonlethal shield/hull damage.
 ; No RNG or allocation in the damage path. A gate is armed at creation and
-; rearmed ONLY by a pirate accepting this trader's offer and starting escape.
+; rearmed only when cargo buys escape: an AI acceptance or a player-hit drop.
     q_subr loot_trade_damaged,global
     movem.l d0-d7/a0-a5,-(sp)
     bsr loot_trade_break ; also catches a missile already in flight at acceptance
@@ -246,6 +246,17 @@
     cmp.w #log_departure_wait,next_logic(a4)
     beq.s .done
 .queue:
+    clr.l trade_threat(a4) ; retain the first queued hit's origin until its AI turn
+    clr.l trade_serial(a4)
+    move.l a0,d0
+    beq.s .player
+    cmp.w #missile,type(a0)
+    bne.s .pending
+    cmp.w #log_locked,logic(a0) ; gameplay ownership, independent of radio/ID
+    bne.s .pending
+.player:
+    move.l #trade_player_threat,trade_threat(a4)
+.pending:
     move.w #1,trade_gate(a4) ; pending; further hits before its AI turn coalesce
 .done:
     movem.l (sp)+,d0-d7/a0-a5
@@ -253,7 +264,7 @@
 
 ; A4 victim. Any new threat/hit leaves the special escape state. The caller's
 ; ordinary hit/missile reaction handles combat ability, player anger and ECM.
-; Never rearm a spent offer here: only acceptance performs that reset.
+; Never rearm a spent offer here: only cargo that starts escape does that.
     q_subr loot_trade_break
     cmp.w #log_trade_flee,logic(a4)
     bne.s .done
@@ -272,7 +283,7 @@
     movem.l d0-d7/a0-a5,-(sp)
     cmp.w #1,trade_gate(a5)
     bne .done
-    move.w #2,trade_gate(a5) ; spent until an accepted offer starts escape
+    move.w #2,trade_gate(a5) ; spent until cargo actually starts escape
     cmp.w #typ_trader,ship_type(a5)
     bne .done
     btst #in_use,flags(a5)
@@ -338,11 +349,17 @@
 .offer:
     bsr loot_offer
     tst.l d0
-    beq.s .done
+    bne.s .accepted
+    cmp.l #trade_player_threat,trade_threat(a3)
+    bne.s .done ; an AI-only offer still needs an accepting pirate
+    clr.l trade_serial(a3) ; the player has no reusable object slot
+    bra.s .escape
+.accepted:
     move.l d0,a0
     move.l a0,trade_threat(a3)
     move.l radio_instance(a0),trade_serial(a3)
-    clr.w trade_gate(a3) ; acceptance is the only within-lifetime reset
+.escape:
+    clr.w trade_gate(a3) ; a fresh hit may now consume the next lifetime attempt
     move.w #log_trade_flee,logic(a3)
     move.l #no_target,target(a3)
     clr.w on_course(a3)

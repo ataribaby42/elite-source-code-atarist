@@ -374,7 +374,7 @@ log_abandoned: rs.b 1 ; drift until outside scanner range after pilot escape
 log_departure_wait: rs.b 1 ; station trader waiting to jump
 log_departure_cloud: rs.b 1 ; stationary departure cloud
 log_loot: rs.b 1 ; pirate collecting a separate cargo objective
-log_trade_flee: rs.b 1 ; trader disengaged after an accepted cargo offer
+log_trade_flee: rs.b 1 ; trader disengaged after cargo bought escape
 
 loot_pending: equ 1
 loot_wreck: equ 2
@@ -382,6 +382,7 @@ loot_encounter: equ 3
 loot_departing: equ 4
 loot_jettisoned: equ 5 ; one offered barrel, then ordinary combat
 loot_capacity: equ 4
+trade_player_threat: equ -1 ; pending player hit or escape away from the player
 loot_search_range: equ 4096
 loot_approach_steps: equ 5120 ; five times the old budget for 20% speed
 
@@ -558,8 +559,8 @@ loot_mode: rs.w 1 ; pending/wreck/encounter/departing/jettisoned; zero ordinary 
 loot_count: rs.w 1 ; collected ordinary barrels, limited to four per lifetime
 loot_steps: rs.w 1 ; bounded approach attempt
 trade_attempts: rs.w 1 ; decisions consumed this lifetime, capped by hull model
-trade_gate: rs.w 1 ; 0 armed, 1 survived hit queued, 2 spent until acceptance
-trade_threat: rs.l 1 ; accepting pirate pointer, only for escape steering
+trade_gate: rs.w 1 ; 0 armed, 1 survived hit queued, 2 spent until cargo buys escape
+trade_threat: rs.l 1 ; accepting pirate pointer, -1 player, 0 no escape reference
 trade_serial: rs.l 1 ; accepting pirate lifetime, validates TRADE_THREAT
 loot_end: equ __RS
 

@@ -1,4 +1,4 @@
-"""Real damage, acceptance-only reset, trader lifetime limits and escape safety."""
+"""Real damage, cargo escape resets, trader lifetime limits and escape safety."""
 from native_pirate_loot import make_suite as helpers
 
 
@@ -123,11 +123,11 @@ def make_suite(root, s):
         setup(); emit(change + f' suba.l a0,a0\n move.w #{power},d0\n' + call('ship_ai_damage'))
         eq(0, 'trade_gate(a4)'); eq(0, 'tc_rolls')
 
-    case('Player laser alone can cause a drop, but nobody accepts and the trader is not pacified')
+    case('Player laser alone: an actual drop starts escape without requiring an AI acceptance')
     setup(); emit(' clr.l objects+3*obj_len+target(a6)\n')
-    player_hit(); tick(); eq(1, 'trade_attempts(a5)'); eq(2, 'trade_gate(a5)')
+    player_hit(); tick(); eq(1, 'trade_attempts(a5)'); eq(0, 'trade_gate(a5)')
     eq(1, 'tc_rolls'); eq(1, 'obj_ctr+barrel(a6)', 'b')
-    emit(' cmp.w #log_trade_flee,logic(a5)\n beq fail\n')
+    eq('log_trade_flee', 'logic(a5)'); eq('trade_player_threat', 'trade_threat(a5)', 'l')
 
     for attacker in ('same pirate', 'another pirate', 'player'):
         case(attacker + ': first new hit breaks accepted escape and permits exactly the next decision')

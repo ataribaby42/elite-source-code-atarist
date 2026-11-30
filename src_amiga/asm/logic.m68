@@ -1402,12 +1402,15 @@ q_logic_m68_62:
 * at another ship flies and detonates exactly like the player's, and the
 * separate logic value is what tells the two apart.
 
-; Accepted cargo buys escape time. Keep flying away from the accepting pirate
-; without acquiring combat targets. A recycled/dead threat cannot redirect it.
+; Cargo buys escape from an accepting pirate or the player who caused a drop.
+; Never acquire combat targets; a recycled/dead NPC cannot redirect the escape.
 	q_subr do_trade_flee
 	cmp.l #radar_range,obj_range(a5)
 	bhi discard_distant_object
 	move.l trade_threat(a5),d0
+	cmp.l #trade_player_threat,d0
+	beq.s .player
+	tst.l d0
 	beq .forward
 	move.l d0,a4
 	btst #in_use,flags(a4)
@@ -1425,6 +1428,10 @@ q_logic_m68_62:
 	sub.l ypos(a4),d1
 	move.l zpos(a5),d2
 	sub.l zpos(a4),d2
+	bra.s .away
+.player:
+	movem.l xpos(a5),d0-d2 ; the player is the moving world origin
+.away:
 	move.l d0,d3
 	or.l d1,d3
 	or.l d2,d3
