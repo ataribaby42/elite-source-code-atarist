@@ -3,7 +3,7 @@ import textwrap
 import re
 TEXTS = []
 
-def make_suite(root,s):
+def make_suite(root,s,profiles=None):
     global TEXTS
     entries=re.findall(r'^comm_text(\d+): dc.b [\"\'](.*)[\"\'],0', (root/'asm/comm.m68').read_text(), re.M)
     TEXTS=[value for _,value in sorted(entries,key=lambda item:int(item[0]))]
@@ -19,11 +19,12 @@ def make_suite(root,s):
     for n,label in [('comm_now','qa_now'),('comm_arrival_sound','qa_quiet')]:
         a=s[n];emit(f' move.l ${a:x},qa_saved_{n}\n move.w ${a+4:x},qa_saved_{n}+4\n move.w #$4ef9,${a:x}\n move.l #{label},${a+2:x}\n')
     tail=''
-    ordinary=((48,50,65),(72,80,96),(100,106,109),(50,), (71,), (82,), (90,), (106,))
-    profiles=[(ids,(False,)*len(ids)) for ids in ordinary]
-    profiles += [((48,80,106),(True,False,True)), ((50,),(True,)), ((106,),(True,))]
-    profiles += [((i,), (True,)) for i in range(110,140)]
-    profiles += [((119,120,129), (True,True,True))]
+    if profiles is None:
+        ordinary=((48,50,65),(72,80,96),(100,106,109),(50,), (71,), (82,), (90,), (106,))
+        profiles=[(ids,(False,)*len(ids)) for ids in ordinary]
+        profiles += [((48,80,106),(True,False,True)), ((50,),(True,)), ((106,),(True,))]
+        profiles += [((i,), (True,)) for i in range(110,140)]
+        profiles += [((119,120,129), (True,True,True))]
     for ids,players in profiles:
         for hidden in (False,True):
             for visible in (False,True):

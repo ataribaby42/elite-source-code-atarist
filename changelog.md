@@ -4,6 +4,19 @@ Modified Atari ST/Amiga Elite from Atari ST source code
 
 Release build configuration: `noprotect=yes commander=default laser=singlebeam scannerlogo=no`
 
+## xx.xx.2026 V2.11
+
+- Added AI trader cargo jettisoning under attack, with pirate acceptance, radio replies, and trader escape behavior.
+- Fixed hyperspace range circles and kept them centered on the current system when browsing, with proper clipping across Atari ST and all Amiga display modes.
+
+## 29.11.2026 V2.10
+
+- Scaled missiles to 30% and cargo canisters to 50%, adjusting visibility and cargo pickup ranges.
+- Preserved missile proximity fuse distances.
+- Added a 50% chance for attacking pirates to collect jettisoned cargo; bounty hunters, police and aliens are excluded.
+- Added 10 pirate radio replies with an independent 50% chance when accepting cargo.
+- Reduced jettisoned cargo speed to 1–2.
+
 ## 28.11.2026 V2.00
 
 - Fixed missile locking in all views, including those without a laser.

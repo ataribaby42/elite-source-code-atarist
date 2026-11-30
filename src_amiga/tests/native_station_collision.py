@@ -63,11 +63,12 @@ def make_suite(root, s, stations=(('spacestn', 227), ('dodec', 248)), hulls=rang
     if not probe:
         for model in ('cobra', 'barrel', 'asteroid', 'worm'):
             emit(' clr.w player_ship(a6)\n' + call('ship_apply') + f' move.w #{model},sc_model\n')
-            case(f'{model}: non-station contact still includes the original 100-unit allowance')
-            emit(' moveq #0,d0\n move.w obj_rad(a5),d0\n add.w #100,d0\n move.l d0,xpos(a5)\n'
+            allowance = 50 if model == 'barrel' else 100
+            case(f'{model}: contact includes its {allowance}-unit allowance')
+            emit(f' moveq #0,d0\n move.w obj_rad(a5),d0\n add.w #{allowance},d0\n move.l d0,xpos(a5)\n'
                  ' clr.l ypos(a5)\n clr.l zpos(a5)\n bsr sc_contact\n')
-            case(f'{model}: outside the original non-station sphere remains safe')
-            emit(' moveq #0,d0\n move.w obj_rad(a5),d0\n add.w #101,d0\n move.l d0,xpos(a5)\n'
+            case(f'{model}: outside its non-station sphere remains safe')
+            emit(f' moveq #0,d0\n move.w obj_rad(a5),d0\n add.w #{allowance+1},d0\n move.l d0,xpos(a5)\n'
                  ' clr.l ypos(a5)\n clr.l zpos(a5)\n bsr sc_safe\n')
 
     for routine in ('ship_refresh', 'comm_arrival_sound'):

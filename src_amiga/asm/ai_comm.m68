@@ -110,6 +110,65 @@
 .done:
     rts
 
+; A5 pirate that just accepted the player's ejected cargo. One event-only
+; 50% roll uses the cosmetic stream, never the combat acceptance roll.
+; A recent threat must not suppress this acknowledgement: bypass SEND's
+; cooldown gate, then arm the normal cooldown on an actual receipt.
+    q_subr ai_comm_cargo,global
+    movem.l d0-d7/a0-a5,-(sp)
+    suba.l a3,a3
+    bra ai_comm_cargo_reply
+
+; A5 accepting pirate, A4 offering trader. Same texts and independent roll;
+; address the trader's identity without marking the receipt as player-directed.
+    q_subr ai_comm_cargo_trader,global
+    movem.l d0-d7/a0-a5,-(sp)
+    move.l a4,a3
+
+    q_subr ai_comm_cargo_reply
+    tst.w cloaking_on(a6)
+    bne .done
+    tst.w docked(a6)
+    bne .done
+    tst.w game_over(a6)
+    bne .done
+    btst #in_use,flags(a5)
+    beq.s .done
+    btst #remove,flags(a5)
+    bne.s .done
+    cmp.w #typ_pirate,ship_type(a5)
+    bne.s .done
+    cmp.w #loot_jettisoned,loot_mode(a5)
+    bne.s .done
+    cmp.w #log_loot,logic(a5)
+    bne.s .done
+    bsr ai_comm_roll
+    tst.w d0
+    bmi.s .done
+    add.w #comm_cargo_text,d0
+    move.w d0,d4
+    move.l a5,a4
+    jsr comm_id_object
+    move.l d0,d1
+    move.l a3,d0
+    bne.s .trader
+    jsr comm_id_player
+    move.l d0,d2
+    moveq #1,d7
+    bra.s .deliver
+.trader:
+    move.l a3,a4
+    jsr comm_id_object
+    move.l d0,d2
+    moveq #0,d7
+    move.l a5,a4 ; cooldown belongs to the sender
+.deliver:
+    move.w d4,d0
+    bsr ai_comm_deliver
+.done:
+    movem.l (sp)+,d0-d7/a0-a5
+    rts
+
 ; A4 ordinary human hull. Excludes mission hulls, aliens and non-ship objects.
 ; D0 = 1/0; flags reflect result. Preserve all other registers.
     q_subr ai_comm_human
@@ -296,6 +355,8 @@
     cmp.w #2,d0
     beq .combat
     move.l #no_target,radio_target(a5)
+    cmp.w #loot_jettisoned,loot_mode(a5)
+    beq .done ; the cargo event already handled this pirate's reply
     cmp.w #1,d0
     bne .done ; no launch/docking/escape greetings
     btst #angry,flags(a5)

@@ -27,7 +27,8 @@ def make_suite(root,s):
     emit(' move.l objects+11*obj_len+loot_target(a6),d0\n cmp.l objects+12*obj_len+loot_target(a6),d0\n beq fail\n clr.w qa_frames\nqa_large_advance:\n bsr qa_step_large\n addq.w #1,qa_frames\n cmp.w #20,qa_frames\n blo qa_large_advance\n')
     capture('large_collecting')
     case('Player collision scoops a group barrel and immediately redirects both pirates')
-    emit(' lea hold(a6),a0\n moveq #max_products-1,d7\nqa_empty_hold:\n clr.l (a0)+\n dbra d7,qa_empty_hold\n move.w #1,equip+fuel_scoop(a6)\n clr.w equip+cargo_bay(a6)\n'+call('ship_equipment_mass')+' add.w #20,d0\n move.w d0,hull_cargo(a6)\n lea objects+3*obj_len(a6),a5\n move.l #0,xpos(a5)\n move.l #-20,ypos(a5)\n move.l #100,zpos(a5)\n move.w #1,cargo_type(a5)\n move.l #123456,cargo_mass(a5)\n clr.w computer_on(a6)\n clr.w controls_locked(a6)\n'+call('get_range')+call('collision')+' cmp.l #123456,hold+4(a6)\n bne fail\n')
+    # Half-sized cargo has a 75-unit scoop radius; keep this theft fixture inside it.
+    emit(' lea hold(a6),a0\n moveq #max_products-1,d7\nqa_empty_hold:\n clr.l (a0)+\n dbra d7,qa_empty_hold\n move.w #1,equip+fuel_scoop(a6)\n clr.w equip+cargo_bay(a6)\n'+call('ship_equipment_mass')+' add.w #20,d0\n move.w d0,hull_cargo(a6)\n lea objects+3*obj_len(a6),a5\n move.l #0,xpos(a5)\n move.l #-20,ypos(a5)\n move.l #50,zpos(a5)\n move.w #1,cargo_type(a5)\n move.l #123456,cargo_mass(a5)\n clr.w computer_on(a6)\n clr.w controls_locked(a6)\n'+call('get_range')+call('collision')+' cmp.l #123456,hold+4(a6)\n bne fail\n')
     for slot in (11,12):
         emit(f' cmp.w #log_attack,objects+{slot}*obj_len+logic(a6)\n bne fail\n tst.l objects+{slot}*obj_len+target(a6)\n bne fail\n tst.l objects+{slot}*obj_len+loot_target(a6)\n bne fail\n')
     emit(call('remove_objects')+' cmp.b #7,obj_ctr+barrel(a6)\n bne fail\n')

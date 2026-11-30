@@ -689,6 +689,16 @@ comm_texts:
     dc.w comm_text137-comm_texts
     dc.w comm_text138-comm_texts
     dc.w comm_text139-comm_texts
+    dc.w comm_text140-comm_texts
+    dc.w comm_text141-comm_texts
+    dc.w comm_text142-comm_texts
+    dc.w comm_text143-comm_texts
+    dc.w comm_text144-comm_texts
+    dc.w comm_text145-comm_texts
+    dc.w comm_text146-comm_texts
+    dc.w comm_text147-comm_texts
+    dc.w comm_text148-comm_texts
+    dc.w comm_text149-comm_texts
 comm_text0: dc.b 'Dumping cargo near this station is illegal.',0
 comm_text1: dc.b 'Cargo dumping is prohibited in the station zone.',0
 comm_text2: dc.b 'Illegal cargo disposal detected. This offence has been recorded.',0
@@ -831,4 +841,15 @@ comm_text136: dc.b "You're worth more than your cargo.",0
 comm_text137: dc.b "Nothing personal. Just business.",0
 comm_text138: dc.b "One less name on my list.",0
 comm_text139: dc.b "You won't outrun a bounty hunter.",0
+; Accepted player cargo: a temporary distraction, not a lasting truce.
+comm_text140: dc.b "Wise move.",0
+comm_text141: dc.b "Smart choice, Commander.",0
+comm_text142: dc.b "Cargo beats a funeral.",0
+comm_text143: dc.b "Now you're thinking.",0
+comm_text144: dc.b "That's more like it.",0
+comm_text145: dc.b "Your cargo has my attention.",0
+comm_text146: dc.b "A little tribute goes a long way.",0
+comm_text147: dc.b "I'll take that off your hands.",0
+comm_text148: dc.b "Consider this a short reprieve.",0
+comm_text149: dc.b "Run while I'm collecting.",0
     even

@@ -27,7 +27,7 @@
 	xref str_len,set_colour,launch,divide_by_1e5,equip_ship,galactic_chart
 	xref local_chart,data,status,disk,find_planet,home_cursor,options
 	xref check_docked,build_name
-	xref alloc_object,create_object,open_jettison_confirm,poll_jettison_confirm,fx
+	xref alloc_object,create_object,open_jettison_confirm,poll_jettison_confirm,fx,loot_jettison
 	xref random,fix_unit,calc_yvector
 
 * ---- LOCAL CONSTANTS ----
@@ -818,7 +818,7 @@ jettison_notice_error:
 	clr.w (a0)+
 	dbra d7,.clear
 	move.b #(1<<in_use)|(1<<no_bounty),flags(a4)
-	move.l #-400,zpos(a4) ; aft, beyond the canister's 150-unit collision radius
+	move.l #-400,zpos(a4) ; aft, beyond the canister's 75-unit collision radius
 	move #barrel,type(a4)
 	move #log_twisting,logic(a4)
 	jsr create_object
@@ -826,6 +826,7 @@ jettison_notice_error:
 	move d6,cargo_type(a4) ; CREATE_OBJECT loads the ordinary barrel header first
 	move.l d5,cargo_mass(a4) ; preserve the exact payload, including kg/g remainders
 	sub.l d5,(a3)
+	jsr loot_jettison ; one distraction offer, only after successful ejection
 	bsr jettison_penalty
 	moveq #1,d0
 	bra .done
@@ -865,8 +866,8 @@ jettison_notice_error:
 	bclr #yvector_ok,flags(a5)
 	jsr calc_yvector
 	jsr random
-	and #3,d0
-	addq #3,d0 ; slow but nonzero: 3..6 world units per movement step
+	and #1,d0
+	addq #1,d0 ; 1..2, reachable by pirates capped at 20% of model speed
 	move d0,velocity(a4)
 	move d0,vel_max(a4) ; twisting/cruise logic must not accelerate back to 11
 	bsr jettison_orientation

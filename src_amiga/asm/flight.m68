@@ -1153,7 +1153,13 @@ q_flight_m68_145:
 	beq.s .station_radius
 	cmp.w #dodec,type(a5)
 	beq.s .station_radius
+	cmp.w #barrel,type(a5)
+	beq.s .canister_radius
 	add #collision_dist,d0
+	bra.s .test_radius
+.canister_radius:
+; Half-sized cargo keeps half its former pickup/contact reach (25 + 50).
+	add #collision_dist/2,d0
 	bra.s .test_radius
 .station_radius:
 ; Station headers truncate their enclosing model radius: round up one unit.

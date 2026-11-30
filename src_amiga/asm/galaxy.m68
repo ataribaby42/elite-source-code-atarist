@@ -28,7 +28,7 @@
 	xref input_line,str_compare,buy_cargo,sell_cargo,wait_key,data,hold_clock
 	xref equip_ship,init_cursor,hide_cursor,status,data,restore_cursor
 	xref options,disk,inventory,market_prices,launch,error_box
-	xref check_docked,str_cat
+	xref check_docked,str_cat,sqrt
 
 ; ---- LOCAL CONSTANTS ----
 
@@ -67,53 +67,6 @@ done: rs.w 1 ; lines done bit flags
 this_planet: rs.w 1 ; current planet # (scanning)
 
 	q_end_vars galaxy
-
-
-; ****************************************************
-; **												**
-; ** RANGE_PLOT - PLOT A RANGE CIRCLE PIXEL (MACRO) **
-; **												**
-; ****************************************************
-
-; Plots a pixel in either the local or galactic range circles.
-
-; Syntax: RANGE_PLOT x_sign,x_coord,y_sign,y_coord
-
-; Where:  x_sign	= sign of x coord (+/-1)
-;		  x_offset	= coord to use for x offset (x or y)
-;		  y_sign	= sign of y coord (+/-1)
-;		  y_offset	= coord to use for y offset (x or y)
-
-; Entry: (D3,D4) = x,y coords (top right quadrant)
-;		 A2 = ptr: routine that plots one point
-; Exit:  None
-
-; Regs: ?
-; Subr: ?
-
-range_plot macro
-
-	ifc '\2','x' ; setup x coord
-	move d3,d0
-	endc
-	ifc '\2','y'
-	move d4,d0
-	endc
-	ifc '\4','x' ; setup y coord
-	move d3,d1
-	endc
-	ifc '\4','y'
-	move d4,d1
-	endc
-	ifc '\1','-' ; negate if required
-	neg d0
-	endc
-	ifc '\3','-'
-	neg d1
-	endc
-	jsr (a2) ; plot point
-
-	endm
 
 
 ; ************************************************
@@ -649,68 +602,25 @@ q_galaxy_m68_22:
 
 	q_subr g_range_circle
 
-	moveq #red,d0 ; plot circle in red
+	moveq #red,d0
 	jsr set_colour
-	move.l scr_base(a6),d0 ; save current screen base
-	q_push.l d0
-	move.l flip_screen(a6),d7 ; flip to other screen
-	eor.l d7,d0
-	move.l d0,scr_base(a6)
-	move.l d0,a0 ; clear VRAM
-	q_clear_longs a0,scr_bytes,d7,d6
-	move equip+fuel(a6),d4 ; radius = fuel/4
-	lsr #2,d4
-	lea g_circle_plot(pc),a2
-	bsr range_circle
-	lea range_spr(a6),a4 ; point to range sprite record
-	move circle_rad(a6),d0 ; calculate pixel width (and depth)
-	add d0,d0
-	q_inc d0
-	move d0,d1 ; calculate word width
-	q_display_x d1 ; the circle is plotted at display scale
-	q_display_y d0
-	q_dec d1
-	lsr #4,d1
-	q_inc d1
-	jsr build_sprite
-	tst witch_space(a6) ; witch space ?
-; Quelo: 	if <eq> then.s						no
-	bne q_galaxy_m68_27
-	movem splanet+xcoord(a6),d0/d1 ; get planet coords
-	bra q_galaxy_m68_28
-q_galaxy_m68_27:
-	movem witch_x(a6),d0/d1 ; get witch space coords
-q_galaxy_m68_28:
-	bsr conv_gal_scr ; convert to screen coords
-	sub circle_rad(a6),d0 ; position sprite
-	sub circle_rad(a6),d1
-	q_display_x d0 ; a sprite carries physical coordinates
-	q_display_y d1
-	move d0,sp_xpos(a4)
-	move d1,sp_ypos(a4)
-	q_pop.l scr_base(a6) ; restore screen base
-	jmp draw_sprite ; draw the sprite and return
-
-
-; ************************************************
-; **											**
-; ** G_CIRCLE_PLOT - PLOT A POINT OF THE CIRCLE **
-; **											**
-; ************************************************
-
-; Plots a single pixel in the galactic chart range circle.
-
-; Entry: (D0,D1) = x,y coords (0,0 centre)
-; Exit:  None
-
-; Regs:  ?
-; Subr:  ?
-
-	q_subr g_circle_plot
-
-	add circle_rad(a6),d0 ; convert to screen coords
-	add circle_rad(a6),d1
-	jmp ui_plot ; plot point and exit
+	bsr range_origin
+	bsr conv_gal_scr
+	movem.w d0/d1,cent_x(a6)
+	bsr range_radius
+	move.w d4,d0 ; project each axis with the same scale as the stars
+	mulu #text_width,d0
+	divu #gal_width,d0
+	mulu d0,d0
+	swap d0
+	move.w d0,d5
+	move.w d4,d0
+	mulu #text_depth,d0
+	divu #gal_depth,d0
+	mulu d0,d0
+	swap d0
+	move.w d0,d6
+	bra range_outline
 
 
 ; ***************************************
@@ -790,9 +700,7 @@ q_galaxy_m68_38:
 	move (a0)+,d0 ; get planet #
 	bsr label_planet ; label the planet
 	q_next 1
-	move middle_planet(a6),d0 ; current planet at middle ?
-	cmp current(a6),d0
-	q_call eq,l_range_circle ; yes, draw circle
+	bsr l_range_circle ; always show the actual departure range
 	tst found(a6) ; required planet found ?
 ; Quelo: 	if <eq> then.s						no
 	bne q_galaxy_m68_39
@@ -916,51 +824,105 @@ q_galaxy_m68_55:
 
 	moveq #white,d0
 	jsr set_colour
-	move equip+fuel(a6),d4 ; calculate radius
-	mulu #text_depth,d4
-	divu #8*y_range,d4
-	lea l_circle_plot(pc),a2
-	bra range_circle
+	bsr range_origin
+	bsr l_conv_gal_scr ; actual location, independently of the map centre
+	movem.w d0/d1,cent_x(a6)
+	bsr range_radius
+	move.w d4,d0
+	mulu #text_depth,d0
+	divu #2*y_range,d0
+	mulu d0,d0
+	swap d0
+	move.w d0,d5
+	move.w d0,d6
+	bra range_outline
 
-
-; D4 = radius, A2 = ptr: routine that plots one point (D0,D1 from the centre):
-; the midpoint circle, one octant mirrored eight ways.
-
-range_circle:
-	move d4,circle_rad(a6)
-	clr d3 ; x = 0
-	move d4,d5 ; d = 3-2*radius
-	add d5,d5
-	subq #3,d5
-	neg d5
-.point:
-	range_plot +,x,+,y ; plot 8 points of the circle using
-	range_plot +,y,+,x ; eight way symmetry
-	range_plot +,y,-,x
-	range_plot +,x,-,y
-	range_plot -,x,-,y
-	range_plot -,y,-,x
-	range_plot -,y,+,x
-	range_plot -,x,+,y
-	tst d5 ; d < 0 ?
-	bpl.s .down
-	move d3,d0 ; d = d + 4*x + 6
-	asl #2,d0
-	add d0,d5
-	addq #6,d5
-	bra.s .across
-.down:
-	move d3,d0 ; d = d + 4*(x - y) + 10
-	sub d4,d0
-	asl #2,d0
-	add d0,d5
-	add #10,d5
-	q_dec d4 ; --y
-.across:
-	q_inc d3 ; ++x
-	cmp d4,d3
-	ble .point
+; The jump check uses 4*floor(sqrt(dx*dx+dy*dy)). Its inclusive integer
+; squared-distance limit is (floor(fuel/4)+1)^2-1, not (fuel/4)^2.
+; D4 = that radius in 8.8 galactic units; no gameplay/fuel changes.
+	q_subr range_radius
+	moveq #0,d0
+	move.w equip+fuel(a6),d0
+	lsr.w #2,d0
+	addq.w #1,d0
+	mulu d0,d0
+	subq.l #1,d0
+	lsl.l #8,d0
+	lsl.l #8,d0
+	jsr sqrt
+	move.w d2,d4
 	rts
+
+; Use the real departure location even while browsing another system.
+	q_subr range_origin
+	movem.w splanet+xcoord(a6),d0/d1
+	tst.w witch_space(a6)
+	beq.s .done
+	movem.w witch_x(a6),d0/d1
+.done:
+	rts
+
+; D5/D6 = squared logical screen radii. Trace rows and columns so the
+; steep and shallow arcs both stay connected, rounding to the nearest dot.
+; Reuse chart scratch fields after planet labels have been completed.
+	q_subr range_outline
+	clr.w circle_x(a6) ; first pass: rows; second pass: columns
+	tst.w d6
+	bne.s .pass
+	moveq #0,d0
+	moveq #0,d1
+	bra l_circle_plot ; zero fuel: only the origin, never a division by zero
+.pass:
+	moveq #0,d4
+.row:
+	move.w d4,d0
+	mulu d0,d0
+	moveq #0,d1
+	move.w d6,d1
+	sub.l d0,d1
+	bmi.s .next_pass
+	mulu d5,d1
+	divu d6,d1
+	moveq #0,d0
+	move.w d1,d0
+	lsl.l #2,d0
+	jsr sqrt
+	addq.w #1,d2
+	lsr.w #1,d2 ; round sqrt to the nearest screen coordinate
+	move.w d2,d3
+	move.w d3,d0
+	move.w d4,d1
+	bsr range_point
+	move.w d3,d0
+	neg.w d0
+	move.w d4,d1
+	bsr range_point
+	move.w d3,d0
+	move.w d4,d1
+	neg.w d1
+	bsr range_point
+	move.w d3,d0
+	neg.w d0
+	move.w d4,d1
+	neg.w d1
+	bsr range_point
+	addq.w #1,d4
+	bra.s .row
+.next_pass:
+	tst.w circle_x(a6)
+	bne.s .done
+	move.w #1,circle_x(a6)
+	exg d5,d6
+	bra .pass
+.done:
+	rts
+
+	q_subr range_point
+	tst.w circle_x(a6)
+	beq.s .plot
+	exg d0,d1
+.plot:
+	bra l_circle_plot
 
 
 ; *********************************************
@@ -979,8 +941,16 @@ range_circle:
 
 	q_subr l_circle_plot
 
-	add #middle_x,d0 ; centre coords
-	add #middle_y,d1
+	add.w cent_x(a6),d0
+	add.w cent_y(a6),d1
+	cmp.w #text_left,d0
+	blt .outside
+	cmp.w #text_right,d0
+	bgt .outside
+	cmp.w #text_top,d1
+	blt .outside
+	cmp.w #text_bottom,d1
+	bgt .outside
 	movem.w d0/d1,-(sp)
 	q_display_x d0 ; the chart is laid out at authoring scale
 	q_display_y d1
@@ -989,15 +959,27 @@ range_circle:
 	asl #2,d0
 	lea bit_masks(pc),a1
 	move.l (a1,d0),d0
+	ifne display_hires
+	move.w d0,d2 ; cover both physical columns of the logical dot
+	lsr.w #1,d2 ; scaled x is even, so both bits stay in this word
+	or.w d2,d0
+	endc
 	move.w 0(a0),d2 ; preserve existing map labels and planets
 	or.w plane1(a0),d2
 	or.w plane2(a0),d2
 	or.w plane3(a0),d2
+	ifne display_tall
+	or.w row_stride(a0),d2 ; preserve either row of native-resolution text
+	or.w row_stride+plane1(a0),d2
+	or.w row_stride+plane2(a0),d2
+	or.w row_stride+plane3(a0),d2
+	endc
 	and.w d0,d2
 	movem.w (sp)+,d0/d1
 	bne.s .taken
 	jmp ui_plot ; the whole logical dot
 .taken:
+.outside:
 	rts
 
 

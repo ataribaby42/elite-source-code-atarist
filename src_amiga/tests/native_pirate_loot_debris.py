@@ -30,7 +30,8 @@ def make_suite(root,s):
         victim()
         if weapon=='laser':laser(20)
         elif weapon=='collision':
-            emit(' move.l a4,a5\n clr.l xpos(a5)\n move.l #20,ypos(a5)\n move.l #100,zpos(a5)\n clr.w computer_on(a6)\n clr.w controls_locked(a6)\n clr.w game_over(a6)\n move.w #255,energy(a6)\n move.w #255,front_shield(a6)\n move.w #255,aft_shield(a6)\n'+call('get_range')+call('collision'))
+            # Stay inside the scaled barrel's 75-unit collision radius.
+            emit(' move.l a4,a5\n clr.l xpos(a5)\n move.l #20,ypos(a5)\n move.l #50,zpos(a5)\n clr.w computer_on(a6)\n clr.w controls_locked(a6)\n clr.w game_over(a6)\n move.w #255,energy(a6)\n move.w #255,front_shield(a6)\n move.w #255,aft_shield(a6)\n'+call('get_range')+call('collision'))
         elif weapon=='NPC laser':
             emit(' lea objects+9*obj_len(a6),a5\n move.l a4,target(a5)\n moveq #20,d0\n'+call('damage_target'))
         else:

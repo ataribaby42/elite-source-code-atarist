@@ -18,9 +18,9 @@ def make_suite(root,s):
         emit(' move.w #128,qa_speed_steps\nqa_full_'+str(len(names))+':\n move.w #1,on_course(a5)\n move.w #1000,counter(a5)\n'+call('do_run_off')+' subq.w #1,qa_speed_steps\n bne qa_full_'+str(len(names))+'\n move.w qa_original_max,d0\n cmp.w velocity(a5),d0\n bne fail\n cmp.w vel_max(a5),d0\n bne fail\n')
     for model in ('krait','gecko','moray','adder','mamba','asp','sidewinder','boa','wolf'):
         for mode in ('loot_encounter','loot_wreck'):
-            case(model+' '+mode+': immediate entry and every approach frame obey the 20 percent cap')
+            case(model+' '+mode+': entry obeys the cap and aligned approach has a six-unit minimum')
             setup(model,mode);cap()
-            emit(' move.w #64,qa_speed_steps\nqa_cap_'+str(len(names))+':\n'+call('do_logic')+' bsr qa_check_cap\n subq.w #1,qa_speed_steps\n bne qa_cap_'+str(len(names))+'\n')
+            emit(' move.w #64,qa_speed_steps\nqa_cap_'+str(len(names))+':\n'+call('do_logic')+' bsr qa_check_approach\n subq.w #1,qa_speed_steps\n bne qa_cap_'+str(len(names))+'\n')
         for phase in ('waiting','lost cargo','pickup','capacity','no cargo','timeout','player hit','Viper hit','cargo theft','cargo destruction'):
             case(model+': '+phase+' preserves the model maximum and applies the correct speed policy')
             setup(model)
@@ -59,7 +59,7 @@ def make_suite(root,s):
 
     case('A long chase survives the old deadline, then releases the cap at the new bounded deadline')
     setup();emit(' move.w #6,objects+5*obj_len+velocity(a6)\n move.w #6,objects+5*obj_len+vel_max(a6)\n move.w #1024,qa_speed_steps\nqa_escape:\n lea objects+3*obj_len(a6),a5\n'+call('get_range')+call('do_logic')+call('move')+' lea objects+5*obj_len(a6),a5\n'+call('get_range')+call('do_logic')+call('move')+' subq.w #1,qa_speed_steps\n bne qa_escape\n lea objects+3*obj_len(a6),a5\n')
-    eq('loot_encounter','loot_mode(a5)');cap()
+    eq('loot_encounter','loot_mode(a5)');emit(' bsr qa_check_approach\n')
     emit(' move.w #loot_approach_steps-1,loot_steps(a5)\n'+call('do_logic'))
     eq('loot_departing','loot_mode(a5)');eq(0,'loot_count(a5)');full()
 
@@ -76,6 +76,29 @@ def make_suite(root,s):
  mulu.w #5,d1
  cmp.l d1,d0
  blo fail
+ movem.l (sp)+,d0-d1
+ rts
+qa_check_approach:
+ movem.l d0-d1,-(sp)
+ moveq #0,d0
+ move.w qa_original_max,d0
+ cmp.w vel_max(a5),d0
+ bne fail
+ divu.w #5,d0
+ and.l #$ffff,d0
+ tst.w on_course(a5)
+ beq.s .turning
+ cmp.w #6,d0
+ bhs.s .check
+ moveq #6,d0
+ bra.s .check
+.turning:
+ cmp.w #4,d0
+ bls.s .check
+ moveq #4,d0
+.check:
+ cmp.w velocity(a5),d0
+ bne fail
  movem.l (sp)+,d0-d1
  rts
 qa_original_max: dc.w 0

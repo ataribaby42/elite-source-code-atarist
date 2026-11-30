@@ -374,11 +374,13 @@ log_abandoned: rs.b 1 ; drift until outside scanner range after pilot escape
 log_departure_wait: rs.b 1 ; station trader waiting to jump
 log_departure_cloud: rs.b 1 ; stationary departure cloud
 log_loot: rs.b 1 ; pirate collecting a separate cargo objective
+log_trade_flee: rs.b 1 ; trader disengaged after an accepted cargo offer
 
 loot_pending: equ 1
 loot_wreck: equ 2
 loot_encounter: equ 3
 loot_departing: equ 4
+loot_jettisoned: equ 5 ; one offered barrel, then ordinary combat
 loot_capacity: equ 4
 loot_search_range: equ 4096
 loot_approach_steps: equ 5120 ; five times the old budget for 20% speed
@@ -552,9 +554,13 @@ loot_target: rs.l 1 ; collector's cargo pointer (separate from combat TARGET)
 loot_serial: rs.l 1 ; cargo lifetime ID
 loot_owner: rs.l 1 ; barrel reservation: collector pointer
 loot_owner_serial: rs.l 1 ; collector lifetime ID
-loot_mode: rs.w 1 ; pending/wreck/encounter/departing; zero ordinary AI
+loot_mode: rs.w 1 ; pending/wreck/encounter/departing/jettisoned; zero ordinary AI
 loot_count: rs.w 1 ; collected ordinary barrels, limited to four per lifetime
 loot_steps: rs.w 1 ; bounded approach attempt
+trade_attempts: rs.w 1 ; decisions consumed this lifetime, capped by hull model
+trade_gate: rs.w 1 ; 0 armed, 1 survived hit queued, 2 spent until acceptance
+trade_threat: rs.l 1 ; accepting pirate pointer, only for escape steering
+trade_serial: rs.l 1 ; accepting pirate lifetime, validates TRADE_THREAT
 loot_end: equ __RS
 
 nodes: rs.l 1 ; ptr  node data
@@ -1094,7 +1100,8 @@ comm_protest_text: equ comm_police_text+10
 comm_departure_caution_text: equ comm_protest_text+10
 comm_contraband_text: equ comm_departure_caution_text+10
 comm_bounty_text: equ comm_contraband_text+10
-comm_text_count: equ comm_bounty_text+10
+comm_cargo_text: equ comm_bounty_text+10
+comm_text_count: equ comm_cargo_text+10
 station_traffic_range: equ 2000 ; trader launch exclusion and arrival greeting
 comm_hidden: equ $3f3f0000
 comm_count: rs.w 1

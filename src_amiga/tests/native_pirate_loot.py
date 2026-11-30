@@ -114,8 +114,9 @@ def make_suite(root,s):
     select();emit(' move.l #10080,objects+5*obj_len+zpos(a6)\n move.l #654321,hold+4(a6)\n move.l #43210,cash(a6)\n move.w #123,score(a6)\n move.w #$15,mission(a6)\n'+call('do_logic')+call('do_logic'))
     eq(1,'loot_count(a5)');eq(654321,'hold+4(a6)','l');eq(43210,'cash(a6)','l');eq(123,'score(a6)');eq('$15','mission(a6)')
     emit(call('remove_objects'));eq(0,'obj_ctr+barrel(a6)','b');eq(1,'pirate_count(a6)')
+    # Stay inside even the consumed barrel's zero-radius contact shell.
     case('NPC pickup prevents player collision from collecting the same container later in that frame')
-    select();emit(' move.l #10080,objects+5*obj_len+zpos(a6)\n'+call('do_logic')+' lea objects+5*obj_len(a6),a5\n move.l #100,zpos(a5)\n move.l #-20,ypos(a5)\n move.w #1,equip+fuel_scoop(a6)\n move.l #1000000,cargo_mass(a5)\n clr.l hold+4(a6)\n clr.w computer_on(a6)\n clr.w controls_locked(a6)\n'+call('get_range')+call('collision'))
+    select();emit(' move.l #10080,objects+5*obj_len+zpos(a6)\n'+call('do_logic')+' lea objects+5*obj_len(a6),a5\n move.l #30,zpos(a5)\n move.l #-20,ypos(a5)\n move.w #1,equip+fuel_scoop(a6)\n move.l #1000000,cargo_mass(a5)\n clr.l hold+4(a6)\n clr.w computer_on(a6)\n clr.w controls_locked(a6)\n'+call('get_range')+' cmp.l #50,obj_range(a5)\n bhs fail\n'+call('collision'))
     eq(0,'hold+4(a6)','l');eq(1,'objects+3*obj_len+loot_count(a6)')
     case('Four-barrel lifetime capacity ends the special encounter peacefully')
     select();emit(' move.w #3,loot_count(a5)\n move.l #10080,objects+5*obj_len+zpos(a6)\n'+call('do_logic'))
