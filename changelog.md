@@ -4,7 +4,7 @@ Modified Atari ST/Amiga Elite from Atari ST source code
 
 Release build configuration: `noprotect=yes commander=default laser=singlebeam scannerlogo=no`
 
-## xx.xx.2026 V2.11
+## 30.11.2026 V2.11
 
 - Added AI trader cargo jettisoning under attack, with pirate acceptance, radio replies, and trader escape behavior.
 - Fixed hyperspace range circles and kept them centered on the current system when browsing, with proper clipping across Atari ST and all Amiga display modes.
