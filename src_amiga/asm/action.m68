@@ -1,4 +1,4 @@
-	xref courier_chart_key
+	xref courier_chart_key,route_chart_key
 	include "common.def"
 ; Ported from src_orig/asm/action.m68; edit this copy.
 *	 @@ 	@@@@   @@@@@@  @@@@@@	@@@   @@   @@
@@ -58,6 +58,7 @@ key_docking: equ 'C' ; Docking computer on/off
 key_hyper: equ 'H' ; Hyperspace jump
 key_inter: equ 'G' ; Intergalactic jump
 key_distance: equ 'D' ; Distance to planet
+key_route: equ 'K' ; Fewest-jump route on charts only
 key_home: equ 'B' ; Home cursor (HOME)
 key_galactic: equ '5' ; Galactic chart
 key_local: equ '6' ; Local cluster chart
@@ -802,6 +803,7 @@ key_list:
 	key f5,galactic_chart
 	key home,home_cursor ; Home cursor
 	key distance,disp_distance ; Display distance to planet
+	key route,route_chart_key ; K toggles the route on charts only
 	key local,local_chart ; Display local chart
 	key f6,local_chart
 	key find,find_planet ; Find planet on Galactic chart

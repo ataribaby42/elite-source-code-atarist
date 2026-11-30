@@ -1136,6 +1136,19 @@ ui_scr_base: rs.l 1 ; visible UI target while the main loop renders offscreen
 
 departure_clock: rs.l 1 ; pause-aware VBL clock for departing traders
 
+
+; Transient route planner, never saved with the commander.
+route_count: rs.w 1 ; nodes in ROUTE_QUEUE, destination first; zero means inactive
+route_source: rs.w 1
+route_target: rs.w 1
+route_fuel: rs.w 1
+route_seed: rs.w 3
+route_refresh: rs.w 1 ; repaint the local view without changing its centre/target
+route_limit: rs.l 1 ; inclusive squared-distance threshold
+route_coords: rs.w 256*2
+route_parent: rs.w 256 ; -1 unvisited, otherwise predecessor system
+route_queue: rs.w 256 ; BFS queue, then the reconstructed route
+
 var_size: equ __RS ; size of variables
 
 ; Pointers to common objects.

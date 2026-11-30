@@ -9,6 +9,7 @@ Release build configuration: `noprotect=yes commander=default laser=singlebeam s
 - Added AI trader cargo jettisoning under attack, with pirate acceptance, radio replies, and trader escape behavior.
 - Fixed hyperspace range circles and kept them centered on the current system when browsing, with proper clipping across Atari ST and all Amiga display modes.
 - Fixed D-key nearest-planet selection on the galactic chart for Atari ST and Amiga.
+- Added a K-key route finder with fewest-jump paths and persistent yellow routes on both charts for Atari ST and Amiga.
 
 ## 29.11.2026 V2.10
 
